@@ -88,7 +88,7 @@ HDC wkeGetViewDC(wkeWebView webView)
 获取webview的DC
 
 HWND wkeGetHostHWND(wkeWebView webView)
-获取webveiw对应的窗口句柄
+获取webveiw对应的窗口句柄。实现和wkeGetWindowHandle完全相同
 
 bool wkeCanGoBack(wkeWebView webView)
 页面是否可以后退
@@ -400,4 +400,425 @@ video等多媒体标签创建时触发此回调
 
 bool wkeIsMainFrame(wkeWebView webView, wkeWebFrameHandle frameId)
 判断frameId是否是主frame
+
+wkeWebFrameHandle wkeWebFrameGetMainFrame(wkeWebView webView)
+获取主frame的句柄
+
+jsValue wkeRunJsByFrame(wkeWebView webView, wkeWebFrameHandle frameId, const utf8* script, bool isInClosure)
+运行js在指定的frame上，通过frameId
+
+const utf8* wkeGetFrameUrl(wkeWebView webView, wkeWebFrameHandle frameId)
+获取frame对应的url
+
+const utf8* wkeGetString(const wkeString s)
+获取wkeString结构体对应的字符串，utf8编码
+
+const wchar_t* wkeGetStringW(const wkeString string)
+获取wkeString结构体对应的字符串，utf16编码
+
+void wkeSetString(wkeString string, const utf8* str, size_t len)
+设置wkeString结构体对应的字符串，utf8编码
+
+void wkeSetStringW(wkeString string, const wchar_t* str, size_t len)
+设置wkeString结构体对应的字符串，utf16编码
+
+wkeString wkeCreateStringW(const wchar_t* str, size_t len)
+通过utf16编码的字符串，创建一个wkeString
+
+void wkeDeleteString(wkeString str)
+析构这个wkeString
+
+void wkeSetUserKeyValue(wkeWebView webView, const char* key, void* value)
+对webView设置一个key value键值对。可以用来保存用户自己定义的任何指针
+
+void* wkeGetUserKeyValue(wkeWebView webView, const char* key)
+略
+
+int wkeGetCursorInfoType(wkeWebView webView)
+获取光标类型
+
+wkeWebView wkeCreateWebWindow(wkeWindowType type, HWND parent, int x, int y, int width, int height)
+创建一个带真实窗口的wkeWebView。
+参数：
+WKE_WINDOW_TYPE_POPUP：普通窗口
+WKE_WINDOW_TYPE_TRANSPARENT：透明窗口。mb内部通过layer window实现
+WKE_WINDOW_TYPE_CONTROL：嵌入在父窗口里的子窗口。此时parent需要被设置
+
+void wkeDestroyWebWindow(wkeWebView webWindow)
+销毁wkeWebView对应的所有数据结构，包括真实窗口等
+
+HWND wkeGetWindowHandle(wkeWebView webWindow)
+获取窗口对应的真实句柄。和wkeGetHostHWND的实现完全相同
+
+void wkeOnWindowClosing(wkeWebView webWindow, wkeWindowClosingCallback callback, void* param)
+wkeWebView如果是真窗口模式，则在收到WM_CLODE消息时触发此回调。可以通过在回调中返回false拒绝关闭窗口
+
+void wkeOnWindowDestroy(wkeWebView webWindow, wkeWindowDestroyCallback callback, void* param)
+窗口即将被销毁时触发回调。不像wkeOnWindowClosing，这个操作无法取消
+
+void wkeShowWindow(wkeWebView webWindow, bool showFlag)
+略
+
+void wkeEnableWindow(wkeWebView webWindow, bool enableFlag)
+略
+
+void wkeMoveWindow(wkeWebView webWindow, int x, int y, int width, int height)
+略
+
+void wkeMoveToCenter(wkeWebView webWindow)
+窗口在父窗口或屏幕里居中
+
+void wkeResizeWindow(wkeWebView webWindow, int width, int height)
+resize窗口，和wkeResize效果一样
+
+wkeSetWindowTitle
+略
+
+wkeSetWindowTitleW
+略
+
+void wkeSetDeviceParameter(wkeWebView webView, const char* device, const char* paramStr, int paramInt, float paramFloat)
+设置mb模拟的硬件设备环境。主要用在伪装手机设备场景。
+参数：
+device：设备的字符串。可取值有：
+"navigator.maxTouchPoints"：此时paramInt需要被设置。表示touch的点数
+"navigator.platform"：此时paramStr需要被设置，表示js里获取的navigator.platform字符串
+"navigator.hardwareConcurrency"：此时paramInt需要被设置，表示js里获取的navigator.hardwareConcurrency整数值
+"screen.width"：此时paramInt需要被设置，表示js里获取的screen.width整数值
+"screen.height"：同上
+"screen.availWidth"：同上
+"screen.availHeight"：同上
+"screen.pixelDepth"：同上
+"screen.pixelDepth":目前等价于"screen.pixelDepth"
+"window.devicePixelRatio"：同上
+
+void wkeInit()
+初始化整个mb。此句必须在所有mb api前最先调用。并且所有mb api必须和调用wkeInit的线程为同个线程
+
+void wkeShutdown()
+关闭整个mb。调用后，所有mb api将不能再被调用，否则会有崩溃
+
+void wkeInitialize()
+效果和wkeInit一模一样
+
+void wkeSetProxy(const wkeProxy* proxy)
+设置整个mb的代码。此句是全局生效
+
+void wkeSetViewProxy(wkeWebView webView, wkeProxy* proxy)
+设置整个mb的代码。此句是针对特定webview生效
+
+void wkeConfigure(const wkeSettings* settings)
+设置一些配置项
+typedef struct {
+    wkeProxy proxy;
+    unsigned int mask;
+} wkeSettings;
+mask可以取：
+WKE_SETTING_PROXY：效果和wkeSetProxy一样，通过proxy设置
+WKE_SETTING_PAINTCALLBACK_IN_OTHER_THREAD：这是个高级用法，开启时，on paint回调会在另外个线程（其实就是渲染线程）。
+这个是用来实现多线程上屏功能，性能更快。
+
+bool wkeIsInitialize()
+略
+
+void wkeFinalize()
+效果和wkeShutdown一样
+
+void wkeSetMemoryCacheEnable(wkeWebView webView, bool b)
+开启内存缓存。网页的图片等都会在内存缓存里。关闭后，内存使用会降低一些，但容易引起一些问题，如果不懂怎么用，最好别开
+
+void wkeSetTouchEnabled(wkeWebView webView, bool b)
+开启触屏模式。开启后，鼠标消息将自动转换成触屏消息
+
+void wkeSetMouseEnabled(wkeWebView webView, bool b)
+开启关闭鼠标消息，可以在开启触屏后，关闭鼠标消息
+
+void wkeSetNavigationToNewWindowEnable(wkeWebView webView, bool b)
+关闭后，点<a>标签将不会弹出新窗口，而是在本窗口跳转
+
+void wkeSetCspCheckEnable(wkeWebView webView, bool b)
+关闭后，跨域检查将被禁止，此时可以做任何跨域操作，如跨域ajax，跨域设置iframe
+
+void wkeSetNpapiPluginsEnabled(wkeWebView webView, bool b)
+开启关闭npapi插件，如flash
+
+void wkeSetHeadlessEnabled(wkeWebView webView, bool b)
+开启无头模式。开启后，将不会渲染页面，提升了网页性能。此功能方便用来实现一些爬虫，或者刷单工具
+
+void wkeSetDebugConfig(wkeWebView webView, const char* debugString, const char* param)
+开启一些实验性选项。
+参数：
+debugString：可以选的值有：
+"showDevTools"：开启开发者工具，此时param要填写开发者工具的资源路径，如file:///c:/miniblink-release/front_end/inspector.html
+  注意param此时必须是utf8编码
+
+"wakeMinInterval"：设置帧率，默认值是10，值越大帧率越低
+"drawMinInterval：设置帧率，默认值是3，值越大帧率越低
+
+void wkeSetHandle(wkeWebView webView, HWND wnd)
+设置wkeWebView对应的窗口句柄。
+注意，只有在无窗口模式下才能使用。如果是用wkeCreateWebWindow创建的webview，已经自带窗口句柄了。
+
+void wkeSetHandleOffset(wkeWebView webView, int x, int y)
+设置无窗口模式下的绘制偏移。在某些情况下（主要是离屏模式），绘制的地方不在真窗口的(0, 0)处，就需要手动调用此接口
+
+void wkeSetViewSettings(wkeWebView webView, const wkeViewSettings* settings)
+设置一些webview相关的设置
+目前只有背景颜色可以设置
+
+void wkeSetTransparent(wkeWebView webView, bool transparent)
+通知无窗口模式下，webview开启透明模式。
+
+bool wkeIsTransparent(wkeWebView webView)
+判断窗口是否是分层窗口（layer window）
+
+void wkeSetUserAgent(wkeWebView webView, const utf8* userAgent)
+设置webview的UA
+
+void wkeSetUserAgentW(wkeWebView webView, const wchar_t* userAgent)
+略
+
+void wkeLoadURL(wkeWebView webView, const utf8* url)
+加载url。url必须是网络路径，如"http://qq.com/"
+
+void wkeLoadW(wkeWebView webView, const wchar_t* url)
+略
+
+void wkeLoadHTML(wkeWebView webView, const utf8* html)
+加载一段html，如"<html></html>"
+注意：
+如果html里有相对路径，则是相对exe所在目录的路径
+
+void wkeLoadFile(wkeWebView webView, const utf8* filename)
+加载本地路径，如"file:///c:/1.html"
+
+const utf8* wkeGetURL(wkeWebView webView)
+获取webview主frame的url
+
+void wkeNetSetHTTPHeaderField(void* jobPtr, wchar_t* key, wchar_t* value, bool response)
+在wkeOnLoadUrlBegin回调里调用，表示设置http请求（或者file:///协议）的 http header field。
+response一直要被设置成false
+
+void wkeNetSetMIMEType(void* jobPtr, char* type)
+在wkeOnLoadUrlBegin回调里调用，表示设置http请求的MIME type
+
+void wkeNetGetMIMEType(void* jobPtr, wkeString mime)
+略
+
+void wkeNetSetData(void* jobPtr, void* buf, int len)
+在wkeOnLoadUrlEnd里被调用，表示设置hook后缓存的数据
+
+void wkeNetCancelRequest(void* jobPtr)
+在wkeOnLoadUrlBegin回调里调用，设置后，此请求将被取消。
+
+void wkeNetHoldJobToAsynCommit(void* jobPtr)
+高级用法。在wkeOnLoadUrlBegin回调里调用。
+有时候，wkeOnLoadUrlBegin里拦截到一个请求后，不能马上判断出结果。此时可以调用本接口，然后在
+异步的某个时刻，调用wkeNetContinueJob来让此请求继续进行
+
+wkeRequestType wkeNetGetRequestMethod(void *jobPtr)
+获取此请求的method，如post还是get
+
+wkePostBodyElements* wkeNetGetPostBody(void *jobPtr)
+获取此请求中的post数据。只有当请求是post时才有效果
+
+wkePostBodyElements* wkeNetCreatePostBodyElements(wkeWebView webView, size_t length)
+void wkeNetFreePostBodyElements(wkePostBodyElements* elements)void wkeNetFreePostBodyElements(wkePostBodyElements* elements)
+wkePostBodyElement* wkeNetCreatePostBodyElement(wkeWebView webView)
+void wkeNetFreePostBodyElement(wkePostBodyElement* element)
+这四个接口要结合起来使用。
+当wkeOnLoadUrlBegin里判断是post时，可以通过wkeNetCreatePostBodyElements来创建一个新的post数据包。
+然后wkeNetFreePostBodyElements来释放原post数据。
+
+int jsArgCount(jsExecState es)
+获取es里存的参数个数。一般是在绑定的js调用c++回调里使用，判断js传递了多少参数给c++
+
+jsType jsArgType(jsExecState es, int argIdx)
+判断第argIdx个参数的参数类型。argIdx从是个0开始计数的值。如果超出jsArgCount返回的值，将发生崩溃
+
+jsValue jsArg(jsExecState es, int argIdx)
+获取第argIdx对应的参数的jsValue值。
+
+jsType jsTypeOf(jsValue v)
+获取v对应的类型。
+主要取值有：
+    JSTYPE_NUMBER：数字。可以是无符号，有符号整数，浮点数
+    JSTYPE_STRING：字符串
+    JSTYPE_BOOLEAN：布尔值
+    JSTYPE_OBJECT：对象。表示js里的对象
+    JSTYPE_FUNCTION：js里的函数对象。一个jsValue优先判断是否是JSTYPE_FUNCTION
+    JSTYPE_UNDEFINED：js的undefined
+    JSTYPE_ARRAY：数组
+
+bool jsIsNumber(jsValue v)
+判断v是否为数字
+
+bool jsIsString(jsValue v)
+略
+
+bool jsIsBoolean(jsValue v)
+略
+
+bool jsIsObject(jsValue v)
+当v不是数字、字符串、undefined、null、函数的时候，此接口返回true
+
+bool jsIsTrue(jsValue v)
+如果v本身是个布尔值，返回对应的true或者false；如果是个对象（JSTYPE_OBJECT），返回false（这里注意）
+
+bool jsIsFalse(jsValue v)
+等价于!jsIsTrue(v)
+
+int jsToInt(jsExecState es, jsValue v)
+如果v是个整形，返回相应值。如果是其他类型，返回0（这里注意）
+
+double jsToDouble(jsExecState es, jsValue v)
+如果v是个浮点形，返回相应值。如果是其他类型，返回0.0（这里注意）
+
+bool jsToBoolean(jsExecState es, jsValue v)
+如果v是个布尔形，返回相应值。如果是其他类型，返回false（这里注意）
+
+const wchar_t* jsToTempStringW(jsExecState es, jsValue v)
+如果v是个字符串，返回相应值。如果是其他类型，返回L""（这里注意）
+另外，返回的字符串不需要外部释放。mb会在下一帧自动释放
+
+const utf8* jsToTempString(jsExecState es, jsValue v)
+同上
+
+const utf8* jsToString(jsExecState es, jsValue v)
+同上，只是返回的是utf8编码
+
+const wchar_t* jsToStringW(jsExecState es, jsValue v)
+同上
+
+jsValue jsInt(int n)
+构建一个int型的jsValue
+
+jsValue jsString(jsExecState es, const utf8* str)
+构建一个utf8编码的字符串的的jsValue。str会在内部拷贝保存
+
+jsValue jsArrayBuffer(jsExecState es, char * buffer, size_t size)
+构建一个js的arraybuffer类型的jaValue。主要用来处理一些二进制数据
+
+jsValue jsEmptyObject(jsExecState es)
+构建一个临时js object的jsValue
+
+jsValue jsEmptyArray(jsExecState es)、
+构建一个空的js数组
+
+jsValue jsEvalW(jsExecState es, const wchar_t* str)
+执行一段js，并返回值。
+注意：str的代码会在mb内部自动被包裹在一个function(){}中。所以使用的变量会被隔离
+注意：要获取返回值，请写return。这和wke不太一样。wke不需要写retrun
+
+jsValue jsEvalExW(jsExecState es, const wchar_t* str, bool isInClosure)
+和上述接口的区别是，isInClosure表示是否要包裹一层function(){}。
+jsEvalW相当于jsEvalExW(es, str, false)
+
+jsValue jsCall(jsExecState es, jsValue func, jsValue thisValue, jsValue* args, int argCount)
+调用一个func对应的js函数。
+如果此js函数是成员函数，则需要填thisValue。否则可以传jsUndefined。
+args是个数组，个数由argCount控制。
+func可以是从js里取的，也可以是自行构造的。
+
+jsValue jsCallGlobal(jsExecState es, jsValue func, jsValue* args, int argCount)
+调用window上的全局函数
+
+jsValue jsGet(jsExecState es, jsValue object, const char* prop)
+如果object是个js的object，则获取prop指定的属性。如果object不是js object类型，则返回
+jsUndefined
+
+void jsSet(jsExecState es, jsValue object, const char* prop, jsValue value)
+设置object的属性
+
+jsValue jsGetGlobal(jsExecState es, const char* prop)
+获取window上的属性
+
+void jsSetGlobal(jsExecState es, const char* prop, jsValue v)
+设置window上的属性
+
+jsValue jsGetAt(jsExecState es, jsValue object, int index)
+设置js arrary的第index个成员的值，object必须是js array才有用，否则会返回jsUndefined
+
+void jsSetAt(jsExecState es, jsValue object, int index, jsValue value)
+设置js arrary的第index个成员的值，object必须是js array才有用。
+
+int jsGetLength(jsExecState es, jsValue object)
+获取js arrary的长度，object必须是js array才有用。
+
+void jsSetLength(jsExecState es, jsValue object, int length)
+设置js arrary的长度，object必须是js array才有用。
+
+wkeWebView jsGetWebView(jsExecState es)
+获取es对应的webview
+
+void jsGC()
+强制垃圾回收
+
+void jsBindFunction(const char* name, jsNativeFunction fn, unsigned int argCount)
+绑定一个全局函数到主frame的window上。
+
+使用示例：
+c++里：
+--------
+jsValue JS_CALL onNativeFunction(jsExecState es) {
+    jsValue v = jsArg(es, 0);
+    const wchar_t* str = jsToTempStringW(es, v);
+    OutputdebugStringW(str);
+}
+jsBindFunction("testCall", onNativeFunction， 1);
+
+js里：
+--------
+window.testCall('testStrt');
+
+void jsBindGetter(const char* name, jsNativeFunction fn)
+对js winows绑定一个属性访问器，在js里windows.XXX这种形式调用时，fn会被调用
+
+void jsBindSetter(const char* name, jsNativeFunction fn)
+对js winows绑定一个属性设置器。
+
+void wkeJsBindFunction(const char* name, wkeJsNativeFunction fn, void* param, unsigned int argCount)
+和jsBindFunction功能类似，但更方便一点，可以传一个param做自定义数据。
+
+jsValue jsObject(jsExecState es, jsData* data)
+构建一个js Objcet，可以传递给js使用。
+
+typedef struct tagjsData {
+    char typeName[100];
+    jsGetPropertyCallback propertyGet;
+    jsSetPropertyCallback propertySet;
+    jsFinalizeCallback finalize;
+    jsCallAsFunctionCallback callAsFunction;
+} jsData;
+typeName表示object的名字，如可以设置成XXX
+
+typedef jsValue(*jsGetPropertyCallback)(jsExecState es, jsValue object, const char* propertyName);
+属性访问器。在js里XXX.yyy这样调用时，jsGetPropertyCallback会被触发，并且propertyName的值为yyy
+
+typedef bool(*jsSetPropertyCallback)(jsExecState es, jsValue object, const char* propertyName, jsValue value);
+属性设置器。在js里XXX.yyy=1这样调用时，jsSetPropertyCallback会被触发，并且propertyName的值为yyy，value的值是字符串类型。可以通过之前提到的字符串
+操作接口来获取
+
+
+typedef jsValue(*jsCallAsFunctionCallback)(jsExecState es, jsValue object, jsValue* args, int argCount);
+在js里XXX()这样调用时会触发。
+
+typedef void(*jsFinalizeCallback)(struct tagjsData* data);
+在js里没人引用，且垃圾回收时会触发
+
+jsValue jsFunction(jsExecState es, jsData* data)
+创建一个主frame的全局函数。jsData的用法如上。js调用：XXX()
+此时jsData的callAsFunction触发。
+其实jsFunction和jsObject功能基本类似。且jsObject的功能更强大一些
+
+jsData* jsGetData(jsExecState es, jsValue value)
+获取jsObject或jsFunction创建的jsValue对应的jsData指针。
+
+
+
+
+
+
+
+
 
